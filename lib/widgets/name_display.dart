@@ -20,6 +20,8 @@ class _NameDisplayState extends State<NameDisplay> {
   List<Student> _displayedStudents = [];
   final Random _random = Random();
 
+  String _studentKey(Student student) => '${student.id}-${student.name}';
+
   bool _shouldAnimate(AppProvider provider) {
     return provider.isRolling &&
         provider.rollcallAnimationMode != AnimationMode.none;
@@ -64,11 +66,21 @@ class _NameDisplayState extends State<NameDisplay> {
       final filtered = provider.filteredStudents;
       if (filtered.isEmpty) return;
 
+      final nextStudents = List.generate(provider.selectCount, (index) {
+        final previousKey = index < _displayedStudents.length
+            ? _studentKey(_displayedStudents[index])
+            : null;
+        final candidates = previousKey == null || filtered.length <= 1
+            ? filtered
+            : filtered
+                .where((student) => _studentKey(student) != previousKey)
+                .toList();
+        final pool = candidates.isEmpty ? filtered : candidates;
+        return pool[_random.nextInt(pool.length)];
+      });
+
       setState(() {
-        _displayedStudents = List.generate(
-          provider.selectCount,
-          (_) => filtered[_random.nextInt(filtered.length)]
-        );
+        _displayedStudents = nextStudents;
       });
     });
   }
@@ -133,7 +145,7 @@ class _NameDisplayState extends State<NameDisplay> {
                           );
                         },
                         child: Padding(
-                          key: ValueKey<String>("${student.id}-${student.name}"),
+                          key: ValueKey<String>(_studentKey(student)),
                           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
                           child: Text(
                             student.name,
@@ -193,7 +205,7 @@ class _NameDisplayState extends State<NameDisplay> {
                           );
                         },
                         child: Padding(
-                          key: ValueKey<String>("${student.id}-${student.name}"),
+                          key: ValueKey<String>(_studentKey(student)),
                           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
                           child: Text(
                             student.name,
