@@ -7,7 +7,7 @@ import '../models/app_config.dart';
 import '../utils/logger.dart';
 import 'auth/platform_info.dart';
 
-/// 点名快捷入口：Windows 独立悬浮窗与 Android 控制中心磁贴共用的通道。
+/// 点名快捷入口：桌面端（Windows / macOS / Linux）独立悬浮窗与 Android 控制中心磁贴共用的通道。
 ///
 /// 平台只负责上报“用户想看点名”这类事实，状态落库与页面跳转都在这里统一处理。
 class RollCallQuickEntryService {
@@ -34,7 +34,8 @@ class RollCallQuickEntryService {
   bool _initialized = false;
   bool _pendingOpenRequest = false;
 
-  bool get supportsFloatingWindow => PlatformInfo.isWindows;
+  bool get supportsFloatingWindow =>
+      PlatformInfo.isWindows || PlatformInfo.isMacOS || PlatformInfo.isLinux;
 
   Stream<void> get openRollCallRequests => _openRollCallController.stream;
   Stream<bool> get floatingWindowState => _floatingWindowStateController.stream;

@@ -62,7 +62,7 @@ class GeneralSettingsBody extends StatelessWidget {
   }
 }
 
-/// 点名悬浮窗分区（仅 Windows 桌面）。
+/// 点名悬浮窗分区（Windows / macOS / Linux 桌面）。
 ///
 /// 不受支持的平台整块不渲染，也不占位，避免留下多余间距。
 class _FloatingWindowSection extends StatelessWidget {

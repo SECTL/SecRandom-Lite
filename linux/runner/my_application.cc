@@ -6,13 +6,76 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "roll_call_floating_window.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  FlMethodChannel* quick_entry_channel;
+  RollCallFloatingWindow* floating_window;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+static void quick_entry_method_call_cb(FlMethodChannel* channel,
+                                       FlMethodCall* method_call,
+                                       gpointer user_data) {
+  (void)channel;
+  MyApplication* self = MY_APPLICATION(user_data);
+  const gchar* method = fl_method_call_get_name(method_call);
+  if (g_strcmp0(method, "setFloatingAppearance") == 0) {
+    FlValue* args = fl_method_call_get_args(method_call);
+    if (args == nullptr || fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
+      fl_method_call_respond_error(method_call, "invalid_arguments",
+                                   "Expected appearance map", nullptr,
+                                   nullptr);
+      return;
+    }
+    FlValue* size_value = fl_value_lookup_string(args, "size");
+    FlValue* color_value = fl_value_lookup_string(args, "color");
+    if (size_value == nullptr || color_value == nullptr ||
+        fl_value_get_type(size_value) != FL_VALUE_TYPE_INT ||
+        fl_value_get_type(color_value) != FL_VALUE_TYPE_INT) {
+      fl_method_call_respond_error(method_call, "invalid_arguments",
+                                   "Expected appearance map", nullptr,
+                                   nullptr);
+      return;
+    }
+    if (self->floating_window != nullptr) {
+      self->floating_window->SetAppearance(
+          static_cast<int>(fl_value_get_int(size_value)),
+          static_cast<unsigned int>(fl_value_get_int(color_value)));
+    }
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+  } else if (g_strcmp0(method, "showFloatingWindow") == 0) {
+    if (self->floating_window != nullptr && self->floating_window->Show()) {
+      fl_method_call_respond_success(method_call, nullptr, nullptr);
+    } else {
+      fl_method_call_respond_error(method_call, "window_creation_failed",
+                                   "Unable to create floating window", nullptr,
+                                   nullptr);
+    }
+  } else if (g_strcmp0(method, "hideFloatingWindow") == 0) {
+    if (self->floating_window != nullptr) {
+      self->floating_window->Hide();
+    }
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(method_call, nullptr);
+  }
+}
+
+static void main_window_destroy_cb(GtkWidget* widget, gpointer user_data) {
+  (void)widget;
+  MyApplication* self = MY_APPLICATION(user_data);
+  delete self->floating_window;
+  self->floating_window = nullptr;
+  if (self->quick_entry_channel != nullptr) {
+    fl_method_channel_set_method_call_handler(self->quick_entry_channel, nullptr,
+                                              nullptr, nullptr);
+    g_clear_object(&self->quick_entry_channel);
+  }
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
@@ -75,6 +138,25 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  FlBinaryMessenger* messenger =
+      fl_engine_get_binary_messenger(fl_view_get_engine(view));
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->quick_entry_channel = fl_method_channel_new(
+      messenger, "secrandom_lite/quick_entry", FL_METHOD_CODEC(codec));
+  self->floating_window = new RollCallFloatingWindow(window);
+  self->floating_window->SetOpenedCallback([self]() {
+    if (self->quick_entry_channel == nullptr) {
+      return;
+    }
+    g_autoptr(FlValue) args = fl_value_new_null();
+    fl_method_channel_invoke_method(self->quick_entry_channel, "openRollCall",
+                                    args, nullptr, nullptr, nullptr);
+  });
+  fl_method_channel_set_method_call_handler(self->quick_entry_channel,
+                                            quick_entry_method_call_cb, self,
+                                            nullptr);
+  g_signal_connect(window, "destroy", G_CALLBACK(main_window_destroy_cb), self);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -120,6 +202,13 @@ static void my_application_shutdown(GApplication* application) {
 // Implements GObject::dispose.
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
+  delete self->floating_window;
+  self->floating_window = nullptr;
+  if (self->quick_entry_channel != nullptr) {
+    fl_method_channel_set_method_call_handler(self->quick_entry_channel, nullptr,
+                                              nullptr, nullptr);
+    g_clear_object(&self->quick_entry_channel);
+  }
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }

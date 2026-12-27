@@ -17,13 +17,11 @@ void main() {
   final service = RollCallQuickEntryService.instance;
   final calls = <String>[];
 
-  // 悬浮窗只有 Windows 实现，其余平台应完全不触碰原生通道。
+  // 悬浮窗仅桌面平台（Windows / macOS / Linux）实现，其余平台应完全不触碰原生通道。
   final unsupportedSkip = service.supportsFloatingWindow
-      ? '悬浮窗仅 Windows 支持，当前平台走另一分支'
+      ? '悬浮窗在桌面平台受支持，当前平台走另一分支'
       : false;
-  final windowsSkip = service.supportsFloatingWindow
-      ? false
-      : '悬浮窗仅 Windows 支持';
+  final desktopSkip = service.supportsFloatingWindow ? false : '悬浮窗仅桌面平台支持';
 
   Future<void> receiveFromPlatform(String method) {
     return messenger.handlePlatformMessage(
@@ -50,67 +48,51 @@ void main() {
     calls.clear();
   });
 
-  test(
-    'Windows 开关重复打开/关闭时各只发一次原生调用',
-    () async {
-      await service.setFloatingWindowEnabled(true);
-      await service.setFloatingWindowEnabled(true);
-      expect(await service.loadFloatingWindowEnabled(), isTrue);
-      expect(calls, ['showFloatingWindow', 'showFloatingWindow']);
+  test('桌面平台开关重复打开/关闭时各只发一次原生调用', () async {
+    await service.setFloatingWindowEnabled(true);
+    await service.setFloatingWindowEnabled(true);
+    expect(await service.loadFloatingWindowEnabled(), isTrue);
+    expect(calls, ['showFloatingWindow', 'showFloatingWindow']);
 
-      await service.setFloatingWindowEnabled(false);
-      await service.setFloatingWindowEnabled(false);
-      expect(await service.loadFloatingWindowEnabled(), isFalse);
-      expect(calls.sublist(2), ['hideFloatingWindow', 'hideFloatingWindow']);
-    },
-    skip: windowsSkip,
-  );
+    await service.setFloatingWindowEnabled(false);
+    await service.setFloatingWindowEnabled(false);
+    expect(await service.loadFloatingWindowEnabled(), isFalse);
+    expect(calls.sublist(2), ['hideFloatingWindow', 'hideFloatingWindow']);
+  }, skip: desktopSkip);
 
-  test(
-    '悬浮窗被点击时请求点名，开关保持开启以便继续使用',
-    () async {
-      await service.setFloatingWindowEnabled(true);
-      final request = service.openRollCallRequests.first;
-      await receiveFromPlatform('openRollCall');
-      await request;
-      expect(
-        await service.loadFloatingWindowEnabled(),
-        isTrue,
-        reason: '点击只是打开点名页，不应把悬浮窗功能关掉',
-      );
-    },
-    skip: windowsSkip,
-  );
+  test('悬浮窗被点击时请求点名，开关保持开启以便继续使用', () async {
+    await service.setFloatingWindowEnabled(true);
+    final request = service.openRollCallRequests.first;
+    await receiveFromPlatform('openRollCall');
+    await request;
+    expect(
+      await service.loadFloatingWindowEnabled(),
+      isTrue,
+      reason: '点击只是打开点名页，不应把悬浮窗功能关掉',
+    );
+  }, skip: desktopSkip);
 
-  test(
-    '不支持悬浮窗的平台不发送任何原生调用',
-    () async {
-      await service.setFloatingWindowEnabled(true);
-      await service.setFloatingWindowEnabled(false);
-      expect(calls, isEmpty);
-      expect(await service.loadFloatingWindowEnabled(), isFalse);
-    },
-    skip: unsupportedSkip,
-  );
+  test('不支持悬浮窗的平台不发送任何原生调用', () async {
+    await service.setFloatingWindowEnabled(true);
+    await service.setFloatingWindowEnabled(false);
+    expect(calls, isEmpty);
+    expect(await service.loadFloatingWindowEnabled(), isFalse);
+  }, skip: unsupportedSkip);
 
-  test(
-    '监听者挂载前到达的点名请求会被补投且只投一次',
-    () async {
-      // 模拟冷启动：事件先到，页面随后才挂监听。
-      await receiveFromPlatform('openRollCall');
-      await Future<void>.delayed(Duration.zero);
+  test('监听者挂载前到达的点名请求会被补投且只投一次', () async {
+    // 模拟冷启动：事件先到，页面随后才挂监听。
+    await receiveFromPlatform('openRollCall');
+    await Future<void>.delayed(Duration.zero);
 
-      var opened = 0;
-      final subscription = service.openRollCallRequests.listen((_) {
-        opened++;
-      });
-      addTearDown(subscription.cancel);
-      await Future<void>.delayed(Duration.zero);
+    var opened = 0;
+    final subscription = service.openRollCallRequests.listen((_) {
+      opened++;
+    });
+    addTearDown(subscription.cancel);
+    await Future<void>.delayed(Duration.zero);
 
-      expect(opened, 1);
-    },
-    skip: windowsSkip,
-  );
+    expect(opened, 1);
+  }, skip: desktopSkip);
 
   test('外观大小发送到原生窗口并持久化，颜色跟随主题色', () async {
     await service.applyThemeColor(0xFF30343B);
@@ -119,7 +101,7 @@ void main() {
     final appearance = await service.loadAppearance();
     expect(appearance['size'], 100);
     expect(appearance['color'], 0xFF30343B);
-  }, skip: windowsSkip);
+  }, skip: desktopSkip);
 
   testWidgets('收到点名请求后主页切回点名页', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1400, 900));

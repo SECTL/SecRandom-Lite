@@ -13,7 +13,7 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final service = RollCallQuickEntryService.instance;
-  final windowsSkip = service.supportsFloatingWindow ? false : '悬浮窗仅 Windows 支持';
+  final desktopSkip = service.supportsFloatingWindow ? false : '悬浮窗仅桌面平台支持';
 
   test('启动恢复悬浮窗失败时开关回落为关闭', () async {
     SharedPreferences.setMockInitialValues({
@@ -36,5 +36,5 @@ void main() {
 
     expect(await service.loadFloatingWindowEnabled(), isFalse);
     expect(states, contains(false));
-  }, skip: windowsSkip);
+  }, skip: desktopSkip);
 }

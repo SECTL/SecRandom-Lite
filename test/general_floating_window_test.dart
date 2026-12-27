@@ -10,8 +10,8 @@ import 'helpers/isolated_data_dir.dart';
 
 /// 悬浮窗外观参数：大小滑块与恢复默认；颜色已统一由应用主题色控制。
 ///
-/// 悬浮窗仅在 Windows 上有实现，其余平台整块不渲染，因此该用例只在
-/// Windows 宿主执行。
+/// 悬浮窗仅在桌面平台（Windows / macOS / Linux）上有实现，其余平台整块不渲染，
+/// 因此该用例只在桌面宿主执行。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
