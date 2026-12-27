@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/app_provider.dart';
+import '../../utils/group_name.dart';
 
 class ParsedStudentData {
   final String name;
@@ -63,19 +64,12 @@ class _StudentImportScreenState extends State<StudentImportScreen> {
     for (int i = 0; i < names.length; i++) {
       final name = names[i].trim();
       String gender = '未知';
-      String group = '1';
+      final group = i < groups.length ? groups[i].trim() : '';
 
       if (i < genders.length) {
         final g = genders[i].trim();
         if (g == '男' || g == '女') {
           gender = g;
-        }
-      }
-
-      if (i < groups.length) {
-        final grp = groups[i].trim();
-        if (grp.isNotEmpty) {
-          group = grp;
         }
       }
 
@@ -416,7 +410,9 @@ class _StudentImportScreenState extends State<StudentImportScreen> {
                       decoration: data.isValid ? null : TextDecoration.lineThrough,
                     ),
                   ),
-                  subtitle: Text('性别: ${data.gender} | 小组: ${data.group}'),
+                  subtitle: Text(
+                    '性别: ${data.gender} | 小组: ${groupDisplayName(data.group)}',
+                  ),
                   trailing: Icon(
                     data.isValid ? Icons.check_circle : Icons.cancel,
                     color: data.isValid ? Colors.green : Colors.red,

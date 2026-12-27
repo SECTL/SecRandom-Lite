@@ -6,9 +6,11 @@ import 'dart:convert';
 import '../../models/student.dart';
 import '../../providers/app_provider.dart';
 import '../../services/excel_import_service.dart';
+import '../../utils/group_name.dart';
 import '../../widgets/responsive_grid.dart';
 import 'student_import_screen.dart';
 import 'file_import_preview_screen.dart';
+import 'group_editor_screen.dart';
 
 enum _EntryAction { edit, delete }
 
@@ -729,7 +731,7 @@ class _ClassStudentSettingsScreenState extends State<ClassStudentSettingsScreen>
 
   Future<_StudentFormData?> _showStudentDialog({Student? initialStudent, Future<void> Function()? onDelete}) async {
     final nameController = TextEditingController(text: initialStudent?.name ?? '');
-    final groupController = TextEditingController(text: initialStudent?.group ?? '1');
+    final groupController = TextEditingController(text: initialStudent?.group ?? '');
     String gender = initialStudent?.gender ?? '男';
     bool exist = initialStudent?.exist ?? true;
 
@@ -789,7 +791,7 @@ class _ClassStudentSettingsScreenState extends State<ClassStudentSettingsScreen>
                   controller: groupController,
                   decoration: const InputDecoration(
                     labelText: '小组',
-                    hintText: '请输入小组名称',
+                    hintText: '留空表示未分组',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -846,7 +848,7 @@ class _ClassStudentSettingsScreenState extends State<ClassStudentSettingsScreen>
                 TextButton(
                   onPressed: () {
                     final name = nameController.text.trim();
-                    final group = groupController.text.trim().isEmpty ? '1' : groupController.text.trim();
+                    final group = groupController.text.trim();
                     if (name.isEmpty) return;
                     Navigator.pop(
                       context,
@@ -901,6 +903,20 @@ class _ClassStudentSettingsScreenState extends State<ClassStudentSettingsScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(_className),
+        actions: [
+          IconButton(
+            tooltip: '可视化分组',
+            icon: const Icon(Icons.group_work_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => GroupEditorScreen(className: _className),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
@@ -959,7 +975,7 @@ class _ClassStudentSettingsScreenState extends State<ClassStudentSettingsScreen>
                     ),
                   ),
                   subtitle: Text(
-                    '性别: ${student.gender} | 小组: ${student.group} | 学号: ${student.id}',
+                    '性别: ${student.gender} | 小组: ${groupDisplayName(student.group)} | 学号: ${student.id}',
                     style: TextStyle(
                       color: student.exist ? null : Colors.grey,
                     ),

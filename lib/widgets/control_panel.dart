@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_config.dart';
 import '../providers/app_provider.dart';
+import '../utils/group_name.dart';
 
 enum ControlPanelLayoutMode {
   auto,
@@ -150,7 +151,7 @@ class ControlPanel extends StatelessWidget {
     if (appProvider.selectedClass != null) {
       final groups = appProvider.getGroupsForClass(appProvider.selectedClass);
       for (final group in groups) {
-        items.add(DropdownMenuItem(value: group, child: Text(group)));
+        items.add(DropdownMenuItem(value: group, child: Text(groupDisplayName(group))));
       }
     } else {
       // 如果没有选择班级，显示所有小组
@@ -159,7 +160,7 @@ class ControlPanel extends StatelessWidget {
         allGroups.addAll(appProvider.getGroupsForClass(className));
       }
       for (final group in allGroups.toList()..sort()) {
-        items.add(DropdownMenuItem(value: group, child: Text(group)));
+        items.add(DropdownMenuItem(value: group, child: Text(groupDisplayName(group))));
       }
     }
     return items;

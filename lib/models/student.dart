@@ -73,7 +73,7 @@ class Student {
       uid: json['uid']?.toString() ?? '',
       name: json['name'] ?? '',
       gender: json['gender'] ?? '未知',
-      group: json['group'] ?? '1',
+      group: json['group']?.toString() ?? '',
       className: json['class_name'] ?? '1', // Load class name or default
       exist: json['exist'] is bool
           ? json['exist']

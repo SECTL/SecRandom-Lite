@@ -84,13 +84,9 @@ class ExcelImportService {
         }
 
         // 获取小组
-        String group = '1';
-        if (groupIndex >= 0) {
-          final groupValue = _getCellValue(row, groupIndex);
-          if (groupValue.isNotEmpty) {
-            group = groupValue;
-          }
-        }
+        final group = groupIndex >= 0
+            ? _getCellValue(row, groupIndex).trim()
+            : '';
 
         names.add(name);
         genders.add(gender);
@@ -169,7 +165,7 @@ class ExcelImportService {
 
         names.add(actualName);
         genders.add(gender);
-        groups.add('1');
+        groups.add('');
       }
 
       return ImportResult(
@@ -233,12 +229,9 @@ class ExcelImportService {
       }
 
       // 获取小组
-      String group = '1';
-      if (groupIndex >= 0 && groupIndex < parts.length) {
-        if (parts[groupIndex].isNotEmpty) {
-          group = parts[groupIndex];
-        }
-      }
+      final group = groupIndex >= 0 && groupIndex < parts.length
+          ? parts[groupIndex].trim()
+          : '';
 
       names.add(name);
       genders.add(gender);

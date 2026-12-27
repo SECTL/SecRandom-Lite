@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/app_provider.dart';
 import '../../services/excel_import_service.dart';
+import '../../utils/group_name.dart';
 
 /// 文件导入预览页面
 /// 显示解析后的学生数据，用户确认后执行导入
@@ -192,7 +193,7 @@ class _FileImportPreviewScreenState extends State<FileImportPreviewScreen> {
                   ),
                   subtitle: Text(
                     '性别: ${index < genders.length ? genders[index] : '未知'} | '
-                    '小组: ${index < groups.length ? groups[index] : '1'}',
+                    '小组: ${groupDisplayName(index < groups.length ? groups[index] : '')}',
                   ),
                 ),
               );

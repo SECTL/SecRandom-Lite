@@ -238,12 +238,30 @@ class AppProvider with ChangeNotifier {
     }
   }
 
+  List<String> _groupsForClass(String className) {
+    final groups = <String>{
+      ...(_classGroups[className] ?? const <String>[])
+          .map((g) => g.trim())
+          .where((g) => g.isNotEmpty),
+      ..._allStudents
+          .where((s) => s.className == className)
+          .map((s) => s.group.trim())
+          .where((g) => g.isNotEmpty),
+    };
+    return groups.toList()..sort();
+  }
+
+  List<String> getGroupNamesForClass(String className) => [
+    '',
+    ..._groupsForClass(className),
+  ];
+
   List<String> getGroupsForClass(String? className) {
     if (className == null) return [];
     final dynamicGroups =
         _allStudents
             .where((s) => s.className == className)
-            .map((s) => s.group.trim().isEmpty ? '1' : s.group)
+            .map((s) => s.group.trim())
             .toSet()
             .toList()
           ..sort();
@@ -251,12 +269,13 @@ class AppProvider with ChangeNotifier {
   }
 
   Future<void> addGroupToClass(String className, String groupName) async {
-    if (className.isEmpty || groupName.isEmpty) return;
+    final normalizedGroup = groupName.trim();
+    if (className.isEmpty || normalizedGroup.isEmpty) return;
     if (!_classGroups.containsKey(className)) {
       _classGroups[className] = [];
     }
-    if (!_classGroups[className]!.contains(groupName)) {
-      _classGroups[className]!.add(groupName);
+    if (!_classGroups[className]!.contains(normalizedGroup)) {
+      _classGroups[className]!.add(normalizedGroup);
       _classGroups[className]!.sort();
       await _saveConfig();
       notifyListeners();
@@ -268,23 +287,34 @@ class AppProvider with ChangeNotifier {
     String oldName,
     String newName,
   ) async {
-    if (className.isEmpty || newName.isEmpty || oldName == newName) return;
-
-    final groups = _classGroups[className] ?? [];
-    if (!groups.contains(oldName)) return;
-
-    if (!groups.contains(newName)) {
-      groups.add(newName);
-      groups.sort();
+    if (className.isEmpty) return;
+    final normalizedOld = oldName.trim();
+    final normalizedNew = newName.trim();
+    if (normalizedOld.isEmpty ||
+        normalizedNew.isEmpty ||
+        normalizedOld == normalizedNew) {
+      return;
     }
-    groups.remove(oldName);
+
+    final allGroups = _groupsForClass(className);
+    if (!allGroups.contains(normalizedOld) ||
+        allGroups.contains(normalizedNew)) {
+      return;
+    }
+
+    final groups = List<String>.from(_classGroups[className] ?? const []);
+    groups.remove(normalizedOld);
+    if (!groups.contains(normalizedNew)) {
+      groups.add(normalizedNew);
+    }
+    groups.sort();
     _classGroups[className] = groups;
 
     bool changed = false;
     final updated = <Student>[];
     for (final s in _allStudents) {
-      if (s.className == className && s.group == oldName) {
-        updated.add(_touchStudent(s.copyWith(group: newName)));
+      if (s.className == className && s.group.trim() == normalizedOld) {
+        updated.add(_touchStudent(s.copyWith(group: normalizedNew)));
         changed = true;
       } else {
         updated.add(s);
@@ -303,18 +333,20 @@ class AppProvider with ChangeNotifier {
   }
 
   Future<void> deleteGroupFromClass(String className, String groupName) async {
-    if (className.isEmpty || groupName.isEmpty) return;
-    final groups = _classGroups[className] ?? [];
-    if (!groups.contains(groupName)) return;
+    if (className.isEmpty) return;
+    final normalizedGroup = groupName.trim();
+    if (normalizedGroup.isEmpty) return;
+    if (!_groupsForClass(className).contains(normalizedGroup)) return;
 
-    groups.remove(groupName);
+    final groups = List<String>.from(_classGroups[className] ?? const []);
+    groups.remove(normalizedGroup);
     _classGroups[className] = groups;
 
     bool changed = false;
     final updated = <Student>[];
     for (final s in _allStudents) {
-      if (s.className == className && s.group == groupName) {
-        updated.add(_touchStudent(s.copyWith(group: '1')));
+      if (s.className == className && s.group.trim() == normalizedGroup) {
+        updated.add(_touchStudent(s.copyWith(group: '')));
         changed = true;
       } else {
         updated.add(s);
@@ -603,7 +635,7 @@ class AppProvider with ChangeNotifier {
   }) async {
     final normalizedClass = className.trim();
     final normalizedName = name.trim();
-    final normalizedGroup = group.trim().isEmpty ? '1' : group.trim();
+    final normalizedGroup = group.trim();
 
     if (normalizedClass.isEmpty || normalizedName.isEmpty) return;
 
@@ -659,9 +691,7 @@ class AppProvider with ChangeNotifier {
     final old = _allStudents[index];
     final nextName = (name ?? old.name).trim();
     if (nextName.isEmpty) return;
-    final nextGroup = (group ?? old.group).trim().isEmpty
-        ? '1'
-        : (group ?? old.group).trim();
+    final nextGroup = (group ?? old.group).trim();
 
     _allStudents[index] = _touchStudent(
       old.copyWith(
@@ -785,13 +815,7 @@ class AppProvider with ChangeNotifier {
         }
       }
 
-      String group = '1';
-      if (i < groups.length) {
-        final grp = groups[i].trim();
-        if (grp.isNotEmpty) {
-          group = grp;
-        }
-      }
+      final group = i < groups.length ? groups[i].trim() : '';
 
       _allStudents.add(
         _touchStudent(

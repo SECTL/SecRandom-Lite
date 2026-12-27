@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/history_record.dart';
 import '../../models/student.dart';
+import '../../utils/group_name.dart';
 
 class RollcallHistoryCard extends StatelessWidget {
   final HistoryRecord record;
@@ -116,7 +117,7 @@ class RollcallHistoryCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '性别：${student.gender} | 小组：${student.group}',
+              '性别：${student.gender} | 小组：${groupDisplayName(student.group)}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
             ),
           ],

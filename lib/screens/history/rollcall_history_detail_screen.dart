@@ -5,6 +5,7 @@ import '../../models/student.dart';
 import '../../models/history_record.dart';
 import '../../models/history_filter.dart';
 import '../../services/fair_weight_service.dart';
+import '../../utils/group_name.dart';
 import '../../widgets/history/filter_row.dart';
 
 class RollcallHistoryDetailScreen extends StatefulWidget {
@@ -541,7 +542,7 @@ class _RollcallHistoryDetailScreenState
             student.id.toString(),
             student.name,
             student.gender,
-            student.group,
+            groupDisplayName(student.group),
             count.toString(),
             weight,
           ];
